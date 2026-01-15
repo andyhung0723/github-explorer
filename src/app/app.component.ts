@@ -1,12 +1,34 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, linkedSignal, resource, signal } from '@angular/core';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  standalone: true,
 })
 export class AppComponent {
-  title = 'github-explorer';
+  public searchQuery = signal('angular');
+
+  public userResource = resource({
+    request: () => ({ query: this.searchQuery() }),
+    loader: async ({ request }) => {
+      const res = await fetch(`https://api.github.com/users/${request.query}`);
+      if (!res.ok) throw new Error('找不到使用者');
+      return await res.json();
+    },
+  });
+
+  public showDetails = linkedSignal({
+    source: this.searchQuery,
+    computation: () => false,
+  });
+
+  public reposResource = resource({
+    request: () => ({ query: this.searchQuery() }),
+    loader: async ({ request }) => {
+      const res = await fetch(
+        `https://api.github.com/users/${request.query}/repos?sort=stars`,
+      );
+      return await res.json();
+    },
+  });
 }
